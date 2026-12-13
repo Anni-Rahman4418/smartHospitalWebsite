@@ -1,0 +1,669 @@
+/* ===================================================
+   style.css
+   All the design of the website.
+   =================================================== */
+
+/* ----- Colours we use ----- */
+:root {
+  --teal: #0e7c86;
+  --teal-dark: #0b6870;
+  --teal-light: #e3f3f4;
+  --red: #d62839;
+  --red-light: #fde7e9;
+  --green: #18794e;
+  --orange: #a35d00;
+  --text: #10201f;
+  --grey-text: #566866;
+  --border: #dde5e4;
+  --background: #f6f8f8;
+  --white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: 'Hind Siliguri', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1 { font-size: 38px; margin: 0 0 6px 0; line-height: 1.2; }
+h2 { font-size: 20px; margin: 0 0 8px 0; }
+h3 { font-size: 16px; margin: 16px 0 8px 0; }
+
+input, select, textarea, button {
+  font-family: inherit;
+  font-size: 16px;
+}
+
+
+/* ----- Top bar ----- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 4%;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 19px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-icon {
+  background: var(--teal);
+  color: white;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+#menu {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.menu-button {
+  border: none;
+  background: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--grey-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-button.active {
+  background: var(--teal-light);
+  color: var(--teal-dark);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#user-text {
+  color: var(--grey-text);
+  font-size: 14px;
+}
+
+.emergency-button {
+  display: inline-block;
+  background: var(--red);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+
+/* ----- Pages ----- */
+.page {
+  display: none;            /* main.js shows one page at a time */
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 4%;
+}
+
+.subtitle {
+  color: var(--grey-text);
+  max-width: 700px;
+  margin: 0 0 20px 0;
+}
+
+.box {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.small {
+  font-size: 14px;
+  color: var(--grey-text);
+}
+
+.error {
+  color: var(--red);
+  font-size: 14px;
+  min-height: 20px;
+}
+
+.section-title {
+  font-size: 16px;
+  color: var(--grey-text);
+  margin: 22px 0 10px 0;
+}
+
+a {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+
+/* ----- "Who are you?" choice ----- */
+.role-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  max-width: 760px;
+  margin-top: 12px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.role-card:hover {
+  border-color: var(--teal);
+  background: var(--teal-light);
+}
+
+.role-icon {
+  width: 44px;
+  height: 44px;
+}
+
+/* The login boxes are hidden until a role is chosen (login.js shows one). */
+.login-box {
+  display: none;
+  max-width: 460px;
+}
+
+.switch-text {
+  margin: 14px 0 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--grey-text);
+}
+
+
+/* ----- Log in / Create account tabs ----- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--background);
+  border-radius: 12px;
+  padding: 4px;
+  margin: 8px 0 4px 0;
+}
+
+.tab {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 9px;
+  border-radius: 9px;
+  font-weight: 600;
+  color: var(--grey-text);
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--white);
+  color: var(--teal-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+
+/* ----- Forms ----- */
+label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 6px 0;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+
+/* ----- Buttons ----- */
+.button {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--teal);
+  color: white;
+}
+
+.button:hover { background: var(--teal-dark); }
+.button.light { background: var(--teal-light); color: var(--teal-dark); }
+.button.red { background: var(--red); }
+.button.full { width: 100%; margin-top: 6px; }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+.small-button { padding: 5px 10px; font-size: 13px; margin: 2px 0; }
+
+.link-button {
+  border: none;
+  background: none;
+  color: var(--teal-dark);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+}
+
+.chip {
+  border: 1px solid var(--border);
+  background: var(--white);
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chip.selected {
+  background: var(--teal-light);
+  border-color: var(--teal);
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 14px 0;
+}
+
+
+/* ----- Symptoms page ----- */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.step {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--grey-text);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.step.current { background: var(--teal); border-color: var(--teal); color: white; }
+.step.done { background: var(--teal-light); color: var(--green); }
+
+.symptom-box { max-width: 760px; }
+
+.emergency-box {
+  background: var(--red-light);
+  border: 1px solid var(--red);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.emergency-box h2 { color: var(--red); }
+
+.specialty-tag {
+  display: inline-block;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-weight: 600;
+  margin: 6px 6px 0 0;
+}
+
+.specialty-tag small { color: var(--grey-text); font-weight: 400; }
+
+
+/* ----- "Your area" bar ----- */
+.location-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.location-bar label { margin: 0; }
+.location-bar select { width: auto; min-width: 200px; }
+
+
+/* ----- Doctor cards ----- */
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.doctor-card {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doctor-card h3 { margin: 0; font-size: 18px; }
+
+.specialty {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.card-bottom {
+  grid-column: 1 / 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.green { color: var(--green); font-weight: 700; }
+.time-note { margin-top: -4px; font-style: italic; }
+.doctor-card b { white-space: nowrap; }   /* keep "5.9 km" and times on one line */
+
+
+/* ----- Popups ----- */
+.popup-background {
+  display: none;            /* shown with style.display = "flex" */
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  background: rgba(5, 20, 22, 0.45);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.popup {
+  position: relative;
+  background: var(--white);
+  border-radius: 20px;
+  padding: 22px;
+  width: 720px;
+  max-width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.small-popup { width: 440px; }
+
+.popup-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.close-button {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: var(--grey-text);
+}
+
+.day-row, .time-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.day-button, .time-button {
+  border: 1px solid var(--border);
+  background: var(--white);
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-width: 96px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.day-button small {
+  display: block;
+  font-weight: 400;
+  color: var(--grey-text);
+  font-size: 13px;
+}
+
+.day-button.selected, .time-button.selected {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+}
+
+.day-button.selected small { color: #d8f1f3; }
+
+.time-button:disabled {
+  text-decoration: line-through;
+  color: var(--grey-text);
+  background: none;
+  cursor: not-allowed;
+}
+
+.confirm-area {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+
+/* ----- Appointments ----- */
+.appointment-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.big-text { font-weight: 700; font-size: 18px; }
+.right { text-align: right; }
+
+.status {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  margin-bottom: 6px;
+}
+
+.status.completed { background: #e3f5ec; color: var(--green); }
+.status.missed { background: #fff1dd; color: var(--orange); }
+.status.rejected, .status.cancelled { background: var(--red-light); color: var(--red); }
+
+
+/* ----- Map ----- */
+.map-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.map-box { position: relative; padding: 8px; }
+
+#map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 600 / 760;
+  border-radius: 10px;
+  cursor: crosshair;
+}
+
+.map-button { position: absolute; top: 16px; right: 16px; }
+
+.map-land { fill: #eef4f2; }
+.map-river { fill: none; stroke: #bfe3ea; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
+.map-lake { fill: none; stroke: #bfe3ea; stroke-width: 7; stroke-linecap: round; }
+.map-area { fill: #7d908e; font-size: 15px; text-anchor: middle; }
+.map-dash { stroke: var(--teal); stroke-dasharray: 4 5; opacity: 0.4; }
+.map-pin { fill: var(--teal); stroke: white; stroke-width: 3; }
+.map-pin.selected { fill: var(--red); }
+.map-cross { fill: white; font-size: 18px; font-weight: 700; text-anchor: middle; }
+.map-label { fill: var(--text); font-size: 14px; font-weight: 600; text-anchor: middle; stroke: white; stroke-width: 4px; paint-order: stroke; }
+.map-me { fill: #2a6df4; stroke: white; stroke-width: 3; }
+
+.hospital-card { cursor: pointer; }
+.hospital-card.selected { border: 2px solid var(--teal); }
+.distance { float: right; font-weight: 700; color: var(--teal-dark); }
+.links a { margin-right: 14px; font-size: 14px; }
+
+
+/* ----- Staff dashboard ----- */
+.staff-tools {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.staff-tools select { width: auto; }
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.number-box {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.number-box b { display: block; font-size: 32px; line-height: 1.1; }
+.number-box span { font-size: 14px; color: var(--grey-text); }
+.number-box.main { background: var(--teal); color: white; border-color: var(--teal); }
+.number-box.main span { color: #d8f1f3; }
+
+.meter { height: 8px; background: rgba(255, 255, 255, 0.3); border-radius: 10px; margin-top: 8px; }
+.meter div { height: 8px; background: white; border-radius: 10px; }
+
+.staff-layout {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 9em 1fr 2.5em;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.bar { height: 12px; background: var(--teal-light); border-radius: 10px; }
+.bar div { height: 12px; background: var(--teal); border-radius: 10px; }
+.bar-row b { text-align: right; }
+
+.table-box { max-height: 560px; overflow: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--grey-text); font-size: 13px; background: var(--white); position: sticky; top: 0; }
+
+
+/* ----- Message at the bottom ----- */
+#message {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 12px;
+  z-index: 60;
+  display: none;
+}
+
+#message.show { display: block; }
+#message.error-message { background: var(--red); }
+
+
+/* ----- Phones and small screens ----- */
+@media (max-width: 900px) {
+  .map-layout, .staff-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  h1 { font-size: 30px; }
+  .role-cards { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  #search-box { grid-column: 1 / 3; }
+  .card-grid { grid-template-columns: 1fr; }
+  #user-text { display: none; }
+  #menu { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .menu-button { white-space: nowrap; }
+  .table-box { overflow-x: auto; }
+}

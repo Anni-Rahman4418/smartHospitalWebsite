@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Hospital</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+
+  <!-- ===== TOP BAR ===== -->
+  <header class="topbar">
+    <div class="logo" onclick="goHome()">
+      <span class="logo-icon">+</span> Smart Hospital
+    </div>
+    <nav id="menu"></nav>
+    <div class="topbar-right">
+      <a class="emergency-button" href="tel:999">Emergency 999</a>
+      <span id="user-text"></span>
+      <button id="logout-button" class="button light" onclick="logout()">Log out</button>
+    </div>
+  </header>
+
+  <!-- ===== PAGE 1: LOGIN ===== -->
+  <section id="page-login" class="page">
+    <div class="hero">
+      <div class="hero-text">
+        <h1>Every hospital in one place</h1>
+        <p class="subtitle">Tell us your symptoms, see the right specialist near you and book a slot in a minute.</p>
+        <div class="hero-stats">
+          <div><b id="stat-doctors" class="count">0</b><span>doctors</span></div>
+          <div><b id="stat-hospitals" class="count">0</b><span>hospitals</span></div>
+          <div><b id="stat-slots" class="count">0</b><span>free slots this week</span></div>
+        </div>
+      </div>
+
+      <!-- Animated picture: a heartbeat line and a booking card -->
+      <div class="hero-picture" aria-hidden="true">
+        <div class="pulse-card">
+          <svg viewBox="0 0 300 90" class="heartbeat">
+            <path d="M0 50 H70 L85 50 L95 20 L108 78 L120 35 L130 50 H180 L192 50 L200 30 L210 66 L220 50 H300" />
+          </svg>
+          <div class="pulse-row"><span class="dot"></span> Live free slots</div>
+        </div>
+        <div class="float-card card-a"><span class="mini-avatar">MR</span><div><b>Chest &amp; Asthma</b><small>Today, 6:20 PM</small></div></div>
+        <div class="float-card card-b"><span class="tick">✓</span><div><b>Slot booked</b><small>Mirpur-10 · 1.7 km</small></div></div>
+      </div>
+    </div>
+
+    <!-- STEP A: ask who the person is -->
+    <div id="role-choice">
+      <h2>Who are you?</h2>
+      <div class="role-cards">
+        <button class="role-card" onclick="chooseRole('patient')">
+          <svg class="role-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#e3f3f4"/><circle cx="20" cy="15" r="6" fill="#0e7c86"/><path d="M9 32c1.5-6 6-9 11-9s9.5 3 11 9z" fill="#0e7c86"/></svg>
+          <b>I am a patient</b>
+          <span class="small">Check symptoms, find a doctor near you and book a slot</span>
+        </button>
+        <button class="role-card" onclick="chooseRole('staff')">
+          <svg class="role-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#e3f3f4"/><rect x="10" y="12" width="20" height="18" rx="2" fill="#0e7c86"/><path d="M18 15h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#fff"/></svg>
+          <b>I am hospital staff</b>
+          <span class="small">See the dashboard and manage appointments</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP B (patient): log in or create an account -->
+    <div id="patient-box" class="box login-box">
+      <button type="button" class="link-button" onclick="chooseRole('')">← Back</button>
+      <h2>Patient</h2>
+      <div class="tabs">
+        <button type="button" id="tab-login" class="tab active" onclick="showPatientTab('login')">Log in</button>
+        <button type="button" id="tab-signup" class="tab" onclick="showPatientTab('signup')">Create account</button>
+      </div>
+
+      <form id="patient-login-form" onsubmit="patientLogin(event)">
+        <label for="login-phone">Mobile number (your user ID)</label>
+        <input id="login-phone" placeholder="01712345678" maxlength="11" autocomplete="username">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" placeholder="Your password" autocomplete="current-password">
+        <p class="small">New here? <button type="button" class="link-button" onclick="showPatientTab('signup')">Create an account</button>.
+          Demo account: 01712345678 / 1234</p>
+        <p id="login-error" class="error"></p>
+        <button class="button full">Log in</button>
+      </form>
+
+      <form id="patient-signup-form" onsubmit="patientSignup(event)" style="display:none">
+        <label for="signup-name">Full name</label>
+        <input id="signup-name" placeholder="e.g. Anika Rahman" autocomplete="name">
+        <label for="signup-phone">Mobile number (this will be your user ID)</label>
+        <input id="signup-phone" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="tel">
+        <label for="signup-area">Your area</label>
+        <select id="signup-area"></select>
+        <label for="signup-password">Password</label>
+        <input id="signup-password" type="password" placeholder="At least 4 characters" autocomplete="new-password">
+        <label for="signup-password2">Confirm password</label>
+        <input id="signup-password2" type="password" placeholder="Type the password again" autocomplete="new-password">
+        <p class="small">Already have an account? <button type="button" class="link-button" onclick="showPatientTab('login')">Log in</button></p>
+        <p id="signup-error" class="error"></p>
+        <button class="button full">Create account</button>
+      </form>
+
+      <p class="switch-text">Are you hospital staff?
+        <button type="button" class="link-button" onclick="chooseRole('staff')">Switch to staff login</button></p>
+    </div>
+
+    <!-- STEP B (staff): log in -->
+    <div id="staff-box" class="box login-box">
+      <button type="button" class="link-button" onclick="chooseRole('')">← Back</button>
+      <h2>Hospital staff</h2>
+      <form onsubmit="staffLogin(event)">
+        <label for="staff-email">Email</label>
+        <input id="staff-email" placeholder="staff@smarthospital.demo" autocomplete="username">
+        <label for="staff-password">Password</label>
+        <input id="staff-password" type="password" placeholder="demo1234" autocomplete="current-password">
+        <p class="small">Demo: staff@smarthospital.demo / demo1234
+          <button type="button" class="link-button" onclick="fillStaffLogin()">fill in</button></p>
+        <p id="staff-error" class="error"></p>
+        <button class="button full">Log in</button>
+      </form>
+      <p class="switch-text">Are you a patient?
+        <button type="button" class="link-button" onclick="chooseRole('patient')">Switch to patient login</button></p>
+    </div>
+  </section>
+
+
+  <!-- ===== PAGE 2: SYMPTOMS (first page for patients) ===== -->
+  <section id="page-symptoms" class="page">
+    <h1>How are you feeling today?</h1>
+    <p class="subtitle">Tell us your symptoms in English or Bangla. We suggest the right specialist, then you book a slot. This is a guide, not a diagnosis.</p>
+
+    <div class="steps">
+      <span id="step-1" class="step">1. Tell your symptoms</span>
+      <span id="step-2" class="step">2. See the specialist</span>
+      <span id="step-3" class="step">3. Book a slot</span>
+    </div>
+
+    <form class="box symptom-box" onsubmit="checkSymptomsForm(event)">
+      <label for="symptom-text">Symptoms</label>
+      <textarea id="symptom-text" rows="3" placeholder="e.g. fever and headache / যেমন: জ্বর ও মাথাব্যথা"></textarea>
+      <p class="small">Examples:</p>
+      <div class="examples">
+        <button type="button" class="chip" onclick="useExample('Fever and cough')">Fever and cough</button>
+        <button type="button" class="chip" onclick="useExample('Chest pain and sweating')">Chest pain and sweating</button>
+        <button type="button" class="chip" onclick="useExample('Itchy skin rash')">Itchy skin rash</button>
+        <button type="button" class="chip" onclick="useExample('Toothache')">Toothache</button>
+        <button type="button" class="chip" onclick="useExample('জ্বর ও কাশি')">জ্বর ও কাশি</button>
+        <button type="button" class="chip" onclick="useExample('পেটে ব্যথা ও বমি')">পেটে ব্যথা ও বমি</button>
+      </div>
+      <button id="symptom-button" class="button">Find the right specialist</button>
+    </form>
+
+    <div id="symptom-result"></div>
+  </section>
+
+
+  <!-- ===== PAGE 3: ALL DOCTORS ===== -->
+  <section id="page-doctors" class="page">
+    <h1>Find a doctor</h1>
+    <p id="doctor-summary" class="subtitle"></p>
+    <div class="filters">
+      <input id="search-box" placeholder="Search doctor, specialty or hospital" oninput="drawDoctors()" aria-label="Search doctors">
+      <select id="specialty-filter" onchange="drawDoctors()" aria-label="Specialty"></select>
+      <select id="hospital-filter" onchange="drawDoctors()" aria-label="Hospital"></select>
+    </div>
+    <div id="doctor-location"></div>
+    <div id="doctor-list" class="card-grid"></div>
+  </section>
+
+
+  <!-- ===== PAGE 4: MY APPOINTMENTS ===== -->
+  <section id="page-appointments" class="page">
+    <h1>My appointments</h1>
+    <p id="appointment-summary" class="subtitle"></p>
+    <div id="appointment-list"></div>
+  </section>
+
+
+  <!-- ===== PAGE 5: HOSPITALS MAP ===== -->
+  <section id="page-map" class="page">
+    <h1>Nearby hospitals</h1>
+    <p class="subtitle">Tap the map to choose your area, or use your location. Tap a hospital to see its name. Distances are straight-line.</p>
+    <div class="map-layout">
+      <div class="box map-box">
+        <svg id="map" viewBox="0 0 600 760" onclick="mapClicked(event)" role="img" aria-label="Map of Dhaka with hospitals"></svg>
+        <button class="button light map-button" onclick="useMyLocation()">Use my location</button>
+        <p class="small">Simple map of Dhaka. Rivers and areas are approximate.</p>
+      </div>
+      <div id="hospital-list"></div>
+    </div>
+  </section>
+
+
+  <!-- ===== PAGE 6: STAFF DASHBOARD ===== -->
+  <section id="page-staff" class="page">
+    <h1>Staff dashboard</h1>
+    <p id="staff-subtitle" class="subtitle"></p>
+    <div class="staff-tools">
+      <select id="staff-hospital" onchange="drawStaff()" aria-label="Hospital"></select>
+      <button class="button light" onclick="resetData()">Reset demo data</button>
+    </div>
+    <div id="staff-numbers" class="numbers"></div>
+    <div class="staff-layout">
+      <div class="box">
+        <h2>Bookings by specialty</h2>
+        <div id="specialty-bars"></div>
+      </div>
+      <div class="box">
+        <h2>Appointments</h2>
+        <div id="staff-filters" class="examples"></div>
+        <div class="table-box"><table id="staff-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ===== BOOKING POPUP ===== -->
+  <div id="booking-popup" class="popup-background">
+    <div class="popup">
+      <button class="close-button" onclick="closeBooking()" aria-label="Close">×</button>
+      <div id="booking-content"></div>
+    </div>
+  </div>
+
+  <!-- ===== BOOKING SUCCESS (animated tick) ===== -->
+  <div id="success-popup" class="popup-background">
+    <div class="popup small-popup success-box">
+      <svg class="success-tick" viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="34" />
+        <path d="M24 41 L35 52 L57 29" />
+      </svg>
+      <h2>Appointment booked</h2>
+      <p id="success-text"></p>
+      <button class="button full" onclick="closeSuccess()">See my appointments</button>
+    </div>
+  </div>
+
+  <!-- ===== "ARE YOU SURE?" POPUP ===== -->
+  <div id="confirm-popup" class="popup-background">
+    <div class="popup small-popup">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="popup-buttons">
+        <button class="button light" onclick="confirmNo()">No, go back</button>
+        <button id="confirm-yes-button" class="button red" onclick="confirmYes()">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOADING ===== -->
+  <div id="loading"><div class="spinner"></div></div>
+
+  <!-- ===== SMALL MESSAGE AT THE BOTTOM ===== -->
+  <div id="message"></div>
+
+  <!-- The order matters: api and helpers first, main.js last -->
+  <script src="js/api.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/symptoms.js"></script>
+  <script src="js/doctors.js"></script>
+  <script src="js/appointments.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/staff.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
