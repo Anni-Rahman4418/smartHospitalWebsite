@@ -1,0 +1,18 @@
+{
+  "name": "smart-hospital",
+  "version": "1.0.0",
+  "description": "Smart Hospital: symptom checker, nearest doctors and slot booking across hospitals in Dhaka",
+  "private": true,
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongoose": "^8.9.0"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}
