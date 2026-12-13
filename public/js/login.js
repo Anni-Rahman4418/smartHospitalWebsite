@@ -14,39 +14,44 @@ var currentUser = null;
 // Shows the patient box, the staff box, or (with "") the question again.
 function chooseRole(role) {
   // First hide all three, then show only one.
-  document.getElementById("role-choice").style.display = "none";
-  document.getElementById("patient-box").style.display = "none";
-  document.getElementById("staff-box").style.display = "none";
+  setDisplay("role-choice", "none");
+  setDisplay("patient-box", "none");
+  setDisplay("staff-box", "none");
 
-  if (role == "") { document.getElementById("role-choice").style.display = "block"; }
-  if (role == "patient") { document.getElementById("patient-box").style.display = "block"; }
-  if (role == "staff") { document.getElementById("staff-box").style.display = "block"; }
-
-  if (role == "patient") { showPatientTab("login"); }
-  if (role == "staff") { document.getElementById("staff-error").textContent = ""; }
+  if (role == "") {
+    setDisplay("role-choice", "block");
+  }
+  if (role == "patient") {
+    setDisplay("patient-box", "block");
+    showPatientTab("login");
+  }
+  if (role == "staff") {
+    setDisplay("staff-box", "block");
+    document.getElementById("staff-error").textContent = "";
+  }
 }
 
 // Shows the "login" or the "signup" form in the patient box.
 function showPatientTab(tabName) {
   if (tabName == "signup") {
-    document.getElementById("patient-login-form").style.display = "none";
-    document.getElementById("patient-signup-form").style.display = "block";
+    setDisplay("patient-login-form", "none");
+    setDisplay("patient-signup-form", "block");
     document.getElementById("tab-login").className = "tab";
     document.getElementById("tab-signup").className = "tab active";
     document.getElementById("signup-area").innerHTML = makeAreaOptions("");
   } else {
-    document.getElementById("patient-login-form").style.display = "block";
-    document.getElementById("patient-signup-form").style.display = "none";
+    setDisplay("patient-login-form", "block");
+    setDisplay("patient-signup-form", "none");
     document.getElementById("tab-login").className = "tab active";
     document.getElementById("tab-signup").className = "tab";
   }
+  // Remove old error messages.
   document.getElementById("login-error").textContent = "";
   document.getElementById("signup-error").textContent = "";
 }
 
-
 // After any successful login: remember the token and the person, then open their first page.
-async function loggedIn(answer) {
+function loggedIn(answer) {
   saveToken(answer.token);
   currentUser = answer.user;
   if (currentUser.role == "patient") {
@@ -60,6 +65,7 @@ async function loggedIn(answer) {
 
 // ---------- Create account ----------
 
+// Runs when the "Create account" form is sent.
 async function patientSignup(event) {
   event.preventDefault();   // stop the page from reloading
   var errorBox = document.getElementById("signup-error");
@@ -70,7 +76,7 @@ async function patientSignup(event) {
   var password = document.getElementById("signup-password").value;
   var password2 = document.getElementById("signup-password2").value;
 
-  // Quick checks in the browser (the server checks everything again).
+  // Quick check in the browser (the server checks everything else).
   if (password != password2) {
     errorBox.textContent = "The two passwords are not the same.";
     return;
@@ -78,7 +84,7 @@ async function patientSignup(event) {
 
   try {
     var answer = await callApi("POST", "/accounts/signup", { name: name, phone: phone, area: area, password: password });
-    document.getElementById("patient-signup-form").reset();
+    document.getElementById("patient-signup-form").reset();   // empty the form
     errorBox.textContent = "";
     showMessage("Welcome, " + answer.user.name + "! Your account is ready.", false);
     loggedIn(answer);
@@ -90,6 +96,7 @@ async function patientSignup(event) {
 
 // ---------- Patient log in ----------
 
+// Runs when the patient log in form is sent.
 async function patientLogin(event) {
   event.preventDefault();
   var errorBox = document.getElementById("login-error");
@@ -109,6 +116,7 @@ async function patientLogin(event) {
 
 // ---------- Staff log in ----------
 
+// Runs when the staff log in form is sent.
 async function staffLogin(event) {
   event.preventDefault();
   var errorBox = document.getElementById("staff-error");
@@ -124,6 +132,7 @@ async function staffLogin(event) {
   }
 }
 
+// The "fill in" link: types the demo staff login for you.
 function fillStaffLogin() {
   document.getElementById("staff-email").value = "staff@smarthospital.demo";
   document.getElementById("staff-password").value = "demo1234";
@@ -132,16 +141,24 @@ function fillStaffLogin() {
 
 // ---------- Log out ----------
 
-async function logout() {
-  try { await callApi("POST", "/accounts/logout"); } catch (error) { }   // the token stops working on the server
-  saveToken("");
-  currentUser = null;
+// Clears what the last patient typed, so the next person does not see it.
+function clearPatientData() {
   startPoint = null;
-
-  // Clear what the last patient typed, so the next person does not see it.
   booking.name = "";
   document.getElementById("symptom-text").value = "";
   document.getElementById("symptom-result").innerHTML = "";
+}
+
+// Runs when "Log out" is pressed.
+async function logout() {
+  try {
+    await callApi("POST", "/accounts/logout");   // the token stops working on the server
+  } catch (error) {
+    // Even if the server cannot be reached, we still log out in the browser.
+  }
+  saveToken("");
+  currentUser = null;
+  clearPatientData();
 
   chooseRole("");
   showPage("login");
@@ -150,13 +167,20 @@ async function logout() {
 
 // ---------- When the page opens: is someone already logged in? ----------
 
+// Asks the server who the saved token belongs to.
 async function loadCurrentUser() {
-  if (getToken() == "") { return; }
+  if (getToken() == "") {
+    return;
+  }
   try {
     var answer = await callApi("GET", "/accounts/me");
     currentUser = answer.user;   // null if the token is old
-    if (currentUser == null) { saveToken(""); }
-    if (currentUser != null && currentUser.area) { setArea(currentUser.area); }
+    if (currentUser == null) {
+      saveToken("");
+    }
+    if (currentUser != null && currentUser.area) {
+      setArea(currentUser.area);
+    }
   } catch (error) {
     currentUser = null;
   }

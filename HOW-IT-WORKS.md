@@ -20,9 +20,11 @@
 1. `GET /api/meta` – hospitals, specialties and areas.
 2. `GET /api/doctors` – all doctors with their number of free slots.
 3. `GET /api/accounts/me` – if the browser has a login token, who it belongs to.
-4. Shows the right first page: **Who are you?**, the symptoms page (patient) or the dashboard (staff).
+4. `showPage(homePage())` shows the right first page: **Who are you?**, the symptoms page (patient) or the dashboard (staff).
 
-On the server, the first request to an empty database runs `seedDatabase()` (`server/seed.js`): it adds the hospitals and doctors from `server/data.js`, two demo accounts, slots for the last and next 6 days, and sample bookings. Every new day it adds slots for the coming week.
+`showPage()` does its work in small steps: `canOpen()` (is this person allowed?), `switchPageSection()` (show one page, hide the others), `drawMenu()`, then `drawPageContent()`.
+
+On the server, `prepareDatabase()` (`server/app.js`) runs before API requests (except the health check): it connects to MongoDB (`connectDB()`) and calls `ensureData()` (`server/seed.js`). For an empty database, `seedDatabase()` adds the hospitals and doctors from `server/data.js`, two demo accounts (`addDemoStaff`, `addDemoPatient`), slots for the last and next 6 days (`addSlots`) and sample bookings (`addSampleBookings`). Every new day it adds slots for the coming week.
 
 ## 3. The data (MongoDB collections)
 
@@ -41,45 +43,57 @@ On the server, the first request to an empty database runs `seedDatabase()` (`se
 
 - **Create account:** the server checks the name, the mobile number (11 digits, starts with 01), the area and the password (at least 4 characters), and that no account already has this number.
 - **Passwords are never saved.** The server saves a **hash** made with `scrypt` (built into Node.js) and a random **salt**: `salt:hash`. To check a password, it hashes the typed password with the same salt and compares.
-- **Token:** after login the server creates a random token, saves it in the user's document and sends it to the browser. The browser keeps it in localStorage and sends it with every request: `Authorization: Bearer <token>`. `requirePatient` and `requireStaff` check it before patient or staff routes run.
+- **Token:** after login the server creates a random token, saves it in the user's document and sends it to the browser. The browser keeps it in localStorage and sends it with every request: `Authorization: Bearer <token>`. `requirePatient` and `requireStaff` check it before patient or staff routes run; both use `findByToken()`.
 - **Log out:** the server deletes the token, so it stops working.
 
 ## 5. Symptom checker (`server/routes/doctors.js`)
 
-`POST /api/symptoms` with the text. The server:
+`POST /api/symptoms` with the text. The server (`postSymptoms` → `checkSymptoms`):
 1. adds a space at both ends and makes it lower case,
-2. looks for **emergency words** (e.g. "chest pain", "শ্বাসকষ্ট") → emergency warning with 999,
-3. checks each rule in `data.js`: a specialty with keywords in English and Bangla. Short words are written with spaces (`" ear "`) so "ear" does not match "heart".
+2. looks for **emergency words** with `isEmergency()` (e.g. "chest pain", "শ্বাসকষ্ট") → emergency warning with 999,
+3. checks each rule in `data.js` with `findMatchedWord()`: a specialty with keywords in English and Bangla. Short words are written with spaces (`" ear "`) so "ear" does not match "heart".
 4. answers `{ emergency, specialties }`. The browser then shows the doctors of those specialties, **nearest first**. It never names a disease.
 
-## 6. Nearest doctors (`public/js/map.js`)
+## 6. Nearest doctors (`public/js/helpers.js`, `map.js`, `doctors.js`)
 
-Each patient chooses an **area** at sign-up (saved in MongoDB). Each area has a latitude and longitude. The browser measures the straight-line distance (haversine formula) from there to each doctor's hospital and sorts the list. "Your area" can be changed at any time (`PATCH /api/accounts/area`).
+Each patient chooses an **area** at sign-up (saved in MongoDB). Each area has a latitude and longitude. The browser measures the straight-line distance from there to each doctor's hospital (`distanceInKm()`, the haversine formula) and sorts the list with `compareByDistance()`. "Your area" can be changed at any time (`PATCH /api/accounts/area`).
 
 ## 7. Booking and how double booking is stopped (`server/routes/appointments.js`)
 
+`bookAppointment()` checks the patient name, that the slot exists and that its time has not passed. Then:
+
 ```js
-const taken = await models.Slot.findOneAndUpdate(
-  { _id: slotId, booked: false },     // find the slot only if it is still free
-  { $set: { booked: true } },         // and mark it booked in the same step
+// takeSlot(slotId)
+return await models.Slot.findOneAndUpdate(
+  { _id: slotId, booked: false },     // only a slot that is still free
+  { $set: { booked: true } },         // mark it booked in the same step
   { new: true }
-);
+).lean();
+```
+
+```js
+// in bookAppointment()
+const taken = await takeSlot(slotId);
 if (!taken) {
-  return res.status(409).json({ error: "Sorry, someone just booked this slot." });
+  return res.status(409).json({ error: "Sorry, someone just booked this slot. Please pick another time." });
 }
 ```
 
+Only after that, `saveAppointment()` stores the appointment.
+
 MongoDB changes a single document **atomically**: if two patients press Book at the same moment, only one update finds `booked: false`. The other gets **409 Conflict**, and the browser shows a message and reloads the slots. The slot's `_id` (doctor|date|time) also makes duplicate slots impossible.
 
-Cancelling (patient) or rejecting (staff) sets the slot back to `booked: false`.
+Cancelling (patient, `freeSlot()`) or rejecting (staff, `setStatus()`) sets the slot back to `booked: false`.
+
+In the browser the steps are: `openBooking()` → `loadSlots()` → `drawBooking()` → `chooseSlot()` → `confirmBooking()` → `showSuccess()`.
 
 ## 8. Staff dashboard (`server/routes/staff.js`)
 
-The server counts the hospital's appointments by status, today's bookings, bookings by specialty, and the **fill rate** = booked future slots ÷ all future slots × 100. Status changes use `findOneAndUpdate({ _id, status: "booked" }, …)` so the same appointment cannot be changed twice.
+`getDashboard()` counts the hospital's appointments by status and today's bookings (`countByStatus`), bookings by specialty (`countBySpecialty`), and the **fill rate** = booked future slots ÷ all future slots of the next 7 days × 100 (`getFillRate`). The browser draws them with `drawNumberBoxes()`, `drawSpecialtyBars()` and `drawStaffTable()`. Status changes use `findOneAndUpdate({ _id, status: "booked" }, …)` so the same appointment cannot be changed twice.
 
 ## 9. Bangladesh time (`server/time.js`)
 
-Servers often run in UTC. We always add **6 hours** to UTC and read the result with `getUTC…()`, so "today" is the Bangladesh date even at 2 AM. Dates are stored as text like `"2026-12-14"`.
+Servers often run in UTC. We always add **6 hours** to UTC and read the result with `getUTC…()`, so "today" is the Bangladesh date even at 2 AM. The server does this in `bangladeshNow()`, the browser in `getBangladeshNow()`. Dates are stored as text like `"2026-12-14"`.
 
 ## 10. Animations (`public/css/animations.css`)
 

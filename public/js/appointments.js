@@ -3,6 +3,7 @@
 // "My appointments": the patient's bookings from the server, and cancelling.
 // ===================================================
 
+// Makes the HTML for one appointment. "index" makes the cards appear one after another.
 function makeAppointmentCard(appointment, index) {
   var html = '<div class="box appointment-card" style="--i:' + Math.min(index, 12) + '">';
   html += '<div>';
@@ -21,7 +22,40 @@ function makeAppointmentCard(appointment, index) {
   return html;
 }
 
+// Makes a heading with its cards. Gives "" if the list is empty.
+function makeAppointmentSection(title, list) {
+  if (list.length == 0) {
+    return "";
+  }
+  var html = '<h2 class="section-title">' + title + '</h2><div class="list">';
+  for (var i = 0; i < list.length; i++) {
+    html += makeAppointmentCard(list[i], i);
+  }
+  html += '</div>';
+  return html;
+}
 
+// Splits the appointments into "upcoming" and "past and cancelled".
+function makeAppointmentList(appointments) {
+  if (appointments.length == 0) {
+    return '<div class="box">No appointments yet. <a href="#" onclick="showPage(\'symptoms\'); return false;">Check your symptoms</a> and book a slot.</div>';
+  }
+
+  var upcoming = [];
+  var others = [];
+  for (var i = 0; i < appointments.length; i++) {
+    if (appointments[i].upcoming) {
+      upcoming.push(appointments[i]);
+    } else {
+      others.push(appointments[i]);
+    }
+  }
+  upcoming.reverse();   // the server sends newest first, so reverse to get soonest first
+
+  return makeAppointmentSection("Upcoming", upcoming) + makeAppointmentSection("Past and cancelled", others);
+}
+
+// Gets my appointments from the server and draws the page.
 async function drawAppointments() {
   var list = document.getElementById("appointment-list");
   list.innerHTML = '<div class="spinner small-spinner"></div>';
@@ -29,37 +63,16 @@ async function drawAppointments() {
 
   try {
     var answer = await callApi("GET", "/appointments/mine");
-    var upcoming = [];
-    var others = [];
-    for (var i = 0; i < answer.appointments.length; i++) {
-      var a = answer.appointments[i];
-      if (a.upcoming) { upcoming.push(a); } else { others.push(a); }
-    }
-    upcoming.reverse();   // soonest first
-
-    var html = "";
-    if (upcoming.length == 0 && others.length == 0) {
-      html = '<div class="box">No appointments yet. <a href="#" onclick="showPage(\'symptoms\'); return false;">Check your symptoms</a> and book a slot.</div>';
-    }
-    if (upcoming.length > 0) {
-      html += '<h2 class="section-title">Upcoming</h2><div class="list">';
-      for (var u = 0; u < upcoming.length; u++) { html += makeAppointmentCard(upcoming[u], u); }
-      html += '</div>';
-    }
-    if (others.length > 0) {
-      html += '<h2 class="section-title">Past and cancelled</h2><div class="list">';
-      for (var o = 0; o < others.length; o++) { html += makeAppointmentCard(others[o], o); }
-      html += '</div>';
-    }
-    list.innerHTML = html;
+    list.innerHTML = makeAppointmentList(answer.appointments);
   } catch (error) {
     list.innerHTML = '<p class="error">' + safeText(error.message) + '</p>';
   }
 }
 
-
+// Runs when "Cancel" is pressed. Asks "are you sure?" first.
 function cancelAppointment(appointmentId) {
-  askConfirm("Cancel this appointment?", "The slot will be opened for other patients.", "Yes, cancel it", async function () {
+  // This runs only if the patient presses "Yes".
+  async function cancelNow() {
     try {
       await callApi("PATCH", "/appointments/" + appointmentId + "/cancel");
       showMessage("Appointment cancelled.", false);
@@ -67,5 +80,7 @@ function cancelAppointment(appointmentId) {
       showMessage(error.message, true);
     }
     drawAppointments();
-  });
+  }
+
+  askConfirm("Cancel this appointment?", "The slot will be opened for other patients.", "Yes, cancel it", cancelNow);
 }

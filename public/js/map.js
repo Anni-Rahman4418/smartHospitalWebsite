@@ -22,7 +22,9 @@ var selectedHospitalId = null;
 // Finds an area (sent by the server) by its name, e.g. "Mirpur".
 function findArea(areaName) {
   for (var i = 0; i < meta.areas.length; i++) {
-    if (meta.areas[i].name == areaName) { return meta.areas[i]; }
+    if (meta.areas[i].name == areaName) {
+      return meta.areas[i];
+    }
   }
   return null;
 }
@@ -32,8 +34,11 @@ function makeAreaOptions(selectedName) {
   var html = '<option value="">Choose your area</option>';
   for (var i = 0; i < meta.areas.length; i++) {
     var name = meta.areas[i].name;
-    if (name == selectedName) { html += '<option selected>' + name + '</option>'; }
-    else { html += '<option>' + name + '</option>'; }
+    if (name == selectedName) {
+      html += '<option selected>' + name + '</option>';
+    } else {
+      html += '<option>' + name + '</option>';
+    }
   }
   return html;
 }
@@ -41,35 +46,53 @@ function makeAreaOptions(selectedName) {
 // Uses the centre of an area as the point we measure distances from.
 function setArea(areaName) {
   var area = findArea(areaName);
-  if (area == null) { startPoint = null; return; }
+  if (area == null) {
+    startPoint = null;
+    return;
+  }
   startPoint = { lat: area.lat, lng: area.lng, label: areaName, area: areaName };
 }
 
 // The name of the area we are using now ("" if it is a map point or GPS).
 function currentAreaName() {
-  if (startPoint != null && startPoint.area) { return startPoint.area; }
+  if (startPoint != null && startPoint.area) {
+    return startPoint.area;
+  }
   return "";
 }
 
+// Remembers the area in the patient's account (in the database) for next time.
+async function saveArea(areaName) {
+  try {
+    await callApi("PATCH", "/accounts/area", { area: areaName });
+  } catch (error) {
+    // Not important: the area still works on this page.
+  }
+}
+
 // Runs when the patient changes "Your area" in a dropdown.
-// We also remember the area in their account (in the database) for next time.
 function changeArea(areaName) {
   setArea(areaName);
   refreshCurrentPage();
 
-  // Save it in the patient's account on the server (no need to wait for the answer).
   if (currentUser != null && currentUser.role == "patient" && areaName != "") {
     currentUser.area = areaName;
-    callApi("PATCH", "/accounts/area", { area: areaName }).catch(function () { });
+    saveArea(areaName);   // no "await": the page does not need to wait for the answer
+  }
+}
+
+// Draws the page again if the location was found, otherwise explains what to do.
+function afterLocationForDoctors(found) {
+  if (found) {
+    refreshCurrentPage();
+  } else {
+    showMessage("Your location is not available here. Please choose your area from the list.", true);
   }
 }
 
 // The "Use my location" button next to the area dropdown.
 function useLocationForDoctors() {
-  getMyLocation(function (found) {
-    if (found) { refreshCurrentPage(); }
-    else { showMessage("Your location is not available here. Please choose your area from the list.", true); }
-  });
+  getMyLocation(afterLocationForDoctors);
 }
 
 // The "Your area" bar shown above the doctor lists.
@@ -89,19 +112,41 @@ function makeLocationBar(selectId) {
 }
 
 
-// Longitude -> x position on the map, latitude -> y position.
+// ---------- Distances ----------
+
+// Distance in km from the start point to a place that has lat and lng.
+function distanceFromStart(place) {
+  return distanceInKm(startPoint.lat, startPoint.lng, place.lat, place.lng);
+}
+
+// For sort(): puts the nearer hospital first.
+function compareHospitalsByDistance(a, b) {
+  return distanceFromStart(a) - distanceFromStart(b);
+}
+
+
+// ---------- Drawing the map ----------
+
+// Turns a longitude into an x position on the map.
 function lngToX(lng) {
   return (lng - LEFT_LNG) / (RIGHT_LNG - LEFT_LNG) * MAP_WIDTH;
 }
+
+// Turns a latitude into a y position. y grows downwards, so we start from the top.
 function latToY(lat) {
   return (TOP_LAT - lat) / (TOP_LAT - BOTTOM_LAT) * MAP_HEIGHT;
 }
 
 // Turns a list of [lng, lat] points into an SVG line.
+// In SVG, "M" means move to the first point and "L" means draw a line to the next.
 function makeLine(points, className) {
   var d = "";
   for (var i = 0; i < points.length; i++) {
-    if (i == 0) { d += "M"; } else { d += " L"; }
+    if (i == 0) {
+      d += "M";
+    } else {
+      d += " L";
+    }
     d += lngToX(points[i][0]) + "," + latToY(points[i][1]);
   }
   return '<path d="' + d + '" class="' + className + '"/>';
@@ -124,46 +169,95 @@ var AREAS = [
   ["Motijheel", 90.430, 23.735], ["Old Dhaka", 90.400, 23.716], ["Badda", 90.445, 23.780], ["Shyamoli", 90.352, 23.785]
 ];
 
-
-// Draws the whole map.
-function drawMap() {
+// The land, the rivers, the lakes and the area names.
+function makeMapBackground() {
   var svg = '<rect width="' + MAP_WIDTH + '" height="' + MAP_HEIGHT + '" class="map-land"/>';
-
-  for (var r = 0; r < RIVERS.length; r++) { svg += makeLine(RIVERS[r], "map-river"); }
-  for (var l = 0; l < LAKES.length; l++) { svg += makeLine(LAKES[l], "map-lake"); }
-  for (var a = 0; a < AREAS.length; a++) {
-    svg += '<text x="' + lngToX(AREAS[a][1]) + '" y="' + latToY(AREAS[a][2]) + '" class="map-area">' + AREAS[a][0] + '</text>';
+  for (var r = 0; r < RIVERS.length; r++) {
+    svg += makeLine(RIVERS[r], "map-river");
   }
+  for (var l = 0; l < LAKES.length; l++) {
+    svg += makeLine(LAKES[l], "map-lake");
+  }
+  for (var a = 0; a < AREAS.length; a++) {
+    var name = AREAS[a][0];
+    var x = lngToX(AREAS[a][1]);
+    var y = latToY(AREAS[a][2]);
+    svg += '<text x="' + x + '" y="' + y + '" class="map-area">' + name + '</text>';
+  }
+  return svg;
+}
 
-  // Dashed lines from the start point to every hospital.
-  if (startPoint != null) {
-    for (var h = 0; h < meta.hospitals.length; h++) {
-      var hosp = meta.hospitals[h];
-      svg += '<line x1="' + lngToX(startPoint.lng) + '" y1="' + latToY(startPoint.lat) +
-             '" x2="' + lngToX(hosp.lng) + '" y2="' + latToY(hosp.lat) + '" class="map-dash"/>';
+// Dashed lines from the start point to every hospital.
+function makeDashedLines() {
+  var svg = "";
+  for (var i = 0; i < meta.hospitals.length; i++) {
+    var hospital = meta.hospitals[i];
+    svg += '<line x1="' + lngToX(startPoint.lng) + '" y1="' + latToY(startPoint.lat) +
+           '" x2="' + lngToX(hospital.lng) + '" y2="' + latToY(hospital.lat) + '" class="map-dash"/>';
+  }
+  return svg;
+}
+
+// Is there room for a name at (x, y)? Not if another name is closer than 60 pixels.
+function hasRoomForLabel(labelPlaces, x, y) {
+  for (var i = 0; i < labelPlaces.length; i++) {
+    var dx = labelPlaces[i][0] - x;
+    var dy = labelPlaces[i][1] - y;
+    if (Math.sqrt(dx * dx + dy * dy) < 60) {
+      return false;
     }
   }
+  return true;
+}
 
-  // Hospital pins. Clicking a pin selects the hospital (and does not move the start point).
-  // Names are only written where there is room, so close hospitals do not overlap.
+// One hospital pin. Clicking it selects the hospital.
+// stopPropagation stops the click from also counting as a click on the map.
+function makePin(hospital, x, y, showName) {
+  var pinClass = "map-pin";
+  if (hospital.id == selectedHospitalId) {
+    pinClass = "map-pin selected";
+  }
+
+  var svg = '<g onclick="chooseHospital(\'' + hospital.id + '\'); event.stopPropagation();" style="cursor:pointer">';
+  svg += '<circle cx="' + x + '" cy="' + y + '" r="15" class="' + pinClass + '"/>';
+  svg += '<text x="' + x + '" y="' + (y + 5) + '" class="map-cross">+</text>';
+  if (showName) {
+    svg += '<text x="' + x + '" y="' + (y + 32) + '" class="map-label">' + safeText(hospital.short) + '</text>';
+  }
+  svg += '</g>';
+  return svg;
+}
+
+// All the hospital pins.
+// Names are only written where there is room, so close hospitals do not overlap.
+function makePins() {
+  var svg = "";
   var labelPlaces = [];   // positions where a name is already written
   for (var i = 0; i < meta.hospitals.length; i++) {
     var hospital = meta.hospitals[i];
     var x = lngToX(hospital.lng);
-    if (x < 0 || x > MAP_WIDTH) { continue; }   // outside the map
+    if (x < 0 || x > MAP_WIDTH) {
+      continue;   // outside the map
+    }
     var y = latToY(hospital.lat);
-    var pinClass = "map-pin";
-    if (hospital.id == selectedHospitalId) { pinClass = "map-pin selected"; }
 
-    svg += '<g onclick="chooseHospital(\'' + hospital.id + '\'); event.stopPropagation();" style="cursor:pointer">';
-    svg += '<circle cx="' + x + '" cy="' + y + '" r="15" class="' + pinClass + '"/>';
-    svg += '<text x="' + x + '" y="' + (y + 5) + '" class="map-cross">+</text>';
-    if (hospital.id == selectedHospitalId || hasRoomForLabel(labelPlaces, x, y)) {
-      svg += '<text x="' + x + '" y="' + (y + 32) + '" class="map-label">' + safeText(hospital.short) + '</text>';
+    // The selected hospital always shows its name.
+    var showName = hospital.id == selectedHospitalId || hasRoomForLabel(labelPlaces, x, y);
+    if (showName) {
       labelPlaces.push([x, y]);
     }
-    svg += '</g>';
+    svg += makePin(hospital, x, y, showName);
   }
+  return svg;
+}
+
+// Draws the whole map, and then the hospital list.
+function drawMap() {
+  var svg = makeMapBackground();
+  if (startPoint != null) {
+    svg += makeDashedLines();
+  }
+  svg += makePins();
 
   // The blue dot for the start point.
   if (startPoint != null) {
@@ -175,76 +269,94 @@ function drawMap() {
 }
 
 
-// Is there room for a name at (x, y)? Not if another name is closer than 60 pixels.
-function hasRoomForLabel(labelPlaces, x, y) {
-  for (var i = 0; i < labelPlaces.length; i++) {
-    var dx = labelPlaces[i][0] - x;
-    var dy = labelPlaces[i][1] - y;
-    if (Math.sqrt(dx * dx + dy * dy) < 60) { return false; }
+// ---------- The hospital list ----------
+
+// The hospitals, nearest first if we know the start point.
+// We sort a copy, so the original list does not change.
+function getSortedHospitals() {
+  var hospitals = [];
+  for (var i = 0; i < meta.hospitals.length; i++) {
+    hospitals.push(meta.hospitals[i]);
   }
-  return true;
+  if (startPoint != null) {
+    hospitals.sort(compareHospitalsByDistance);
+  }
+  return hospitals;
 }
 
+// The links on a hospital card: call, directions, website, see doctors.
+function makeHospitalLinks(hospital, doctorCount) {
+  // Link that opens Google Maps with directions to the hospital.
+  var directions = "https://www.google.com/maps/dir/?api=1&destination=" + hospital.lat + "," + hospital.lng;
+  // A phone link may only contain digits and "+". The pattern removes everything else.
+  var phoneNumber = hospital.phone.replace(/[^0-9+]/g, "");
+
+  var html = '<div class="links">';
+  html += '<a href="tel:' + phoneNumber + '">Call ' + safeText(hospital.phone) + '</a>';
+  html += '<a href="' + directions + '" target="_blank">Directions</a>';
+  html += '<a href="' + hospital.website + '" target="_blank">Website</a>';
+  if (currentUser != null && currentUser.role == "patient" && doctorCount > 0) {
+    html += '<a href="#" onclick="showHospitalDoctors(\'' + hospital.id + '\'); return false;">See doctors</a>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// One hospital in the list.
+function makeHospitalCard(hospital) {
+  var boxClass = "box hospital-card";
+  if (hospital.id == selectedHospitalId) {
+    boxClass = "box hospital-card selected";
+  }
+
+  var html = '<div class="' + boxClass + '" onclick="chooseHospital(\'' + hospital.id + '\')">';
+  html += '<b>' + safeText(hospital.name) + '</b>';
+  if (startPoint != null) {
+    html += '<span class="distance">' + showDistance(distanceFromStart(hospital)) + '</span>';
+  }
+  html += '<div class="small">' + safeText(hospital.address) + '</div>';
+
+  var doctorCount = countDoctors(hospital.id);
+  if (doctorCount > 0) {
+    html += '<div class="small">' + doctorCount + ' doctors in this demo</div>';
+  } else {
+    html += '<div class="small">Doctors not listed in this demo – see the hospital\'s website</div>';
+  }
+
+  html += makeHospitalLinks(hospital, doctorCount);
+  html += '</div>';
+  return html;
+}
 
 // Draws the list of hospitals next to the map, nearest first.
 function drawHospitalList() {
-  var hospitals = meta.hospitals.slice();   // a copy, so we can sort it
-
-  if (startPoint != null) {
-    hospitals.sort(function (a, b) {
-      var distanceA = distanceInKm(startPoint.lat, startPoint.lng, a.lat, a.lng);
-      var distanceB = distanceInKm(startPoint.lat, startPoint.lng, b.lat, b.lng);
-      return distanceA - distanceB;
-    });
-  }
-
   var html = '<p class="small">';
-  if (startPoint != null) { html += 'Nearest to ' + startPoint.label + ':'; }
-  else { html += 'Tap the map to sort hospitals by distance.'; }
+  if (startPoint != null) {
+    html += 'Nearest to ' + startPoint.label + ':';
+  } else {
+    html += 'Tap the map to sort hospitals by distance.';
+  }
   html += '</p>';
 
+  var hospitals = getSortedHospitals();
   for (var i = 0; i < hospitals.length; i++) {
-    var hospital = hospitals[i];
-    var boxClass = "box hospital-card";
-    if (hospital.id == selectedHospitalId) { boxClass = "box hospital-card selected"; }
-
-    // Link that opens Google Maps with directions to the hospital.
-    var directions = "https://www.google.com/maps/dir/?api=1&destination=" + hospital.lat + "," + hospital.lng;
-
-    html += '<div class="' + boxClass + '" onclick="chooseHospital(\'' + hospital.id + '\')">';
-    html += '<b>' + safeText(hospital.name) + '</b>';
-    if (startPoint != null) {
-      html += '<span class="distance">' + showDistance(distanceInKm(startPoint.lat, startPoint.lng, hospital.lat, hospital.lng)) + '</span>';
-    }
-    html += '<div class="small">' + safeText(hospital.address) + '</div>';
-
-    var doctorCount = countDoctors(hospital.id);
-    if (doctorCount > 0) { html += '<div class="small">' + doctorCount + ' doctors in this demo</div>'; }
-    else { html += '<div class="small">Doctors not listed in this demo – see the hospital\'s website</div>'; }
-
-    html += '<div class="links">';
-    html += '<a href="tel:' + hospital.phone.replace(/[^0-9+]/g, "") + '">Call ' + safeText(hospital.phone) + '</a>';
-    html += '<a href="' + directions + '" target="_blank">Directions</a>';
-    html += '<a href="' + hospital.website + '" target="_blank">Website</a>';
-    if (currentUser != null && currentUser.role == "patient" && doctorCount > 0) {
-      html += '<a href="#" onclick="showHospitalDoctors(\'' + hospital.id + '\'); return false;">See doctors</a>';
-    }
-    html += '</div></div>';
+    html += makeHospitalCard(hospitals[i]);
   }
-
   document.getElementById("hospital-list").innerHTML = html;
 }
 
 
+// ---------- Clicks ----------
+
 // Runs when the map is clicked: that point becomes the start point.
 function mapClicked(event) {
-  var map = document.getElementById("map");
-  var box = map.getBoundingClientRect();
+  var box = document.getElementById("map").getBoundingClientRect();
 
   // Where inside the map was the click, from 0 to 1?
   var xPart = (event.clientX - box.left) / box.width;
   var yPart = (event.clientY - box.top) / box.height;
 
+  // The opposite of lngToX and latToY: from a position back to longitude and latitude.
   startPoint = {
     lng: LEFT_LNG + xPart * (RIGHT_LNG - LEFT_LNG),
     lat: TOP_LAT - yPart * (TOP_LAT - BOTTOM_LAT),
@@ -254,12 +366,11 @@ function mapClicked(event) {
   drawMap();
 }
 
-
+// Highlights one hospital on the map and in the list.
 function chooseHospital(hospitalId) {
   selectedHospitalId = hospitalId;
   drawMap();
 }
-
 
 // "See doctors" link: open the doctor list for that hospital.
 function showHospitalDoctors(hospitalId) {
@@ -270,34 +381,44 @@ function showHospitalDoctors(hospitalId) {
 }
 
 
+// ---------- The user's location ----------
+
 // Asks the browser for the user's location.
 // "whenDone" is called with true (found) or false (not available).
 function getMyLocation(whenDone) {
+  // The browser calls this if it found the location.
+  function locationFound(position) {
+    startPoint = { lat: position.coords.latitude, lng: position.coords.longitude, label: "your location" };
+    whenDone(true);
+  }
+
+  // The browser calls this if it could not, or the person said no.
+  function locationFailed() {
+    whenDone(false);
+  }
+
   if (!navigator.geolocation) {
     whenDone(false);
     return;
   }
   try {
-    navigator.geolocation.getCurrentPosition(
-      function (position) {
-        startPoint = { lat: position.coords.latitude, lng: position.coords.longitude, label: "your location" };
-        whenDone(true);
-      },
-      function () {
-        whenDone(false);
-      },
-      { timeout: 8000 }
-    );
+    // timeout: give up after 8 seconds.
+    navigator.geolocation.getCurrentPosition(locationFound, locationFailed, { timeout: 8000 });
   } catch (error) {
     whenDone(false);
   }
 }
 
+// Draws the map again if the location was found, otherwise explains what to do.
+function afterLocationForMap(found) {
+  if (found) {
+    drawMap();
+  } else {
+    showMessage("Location is not available. Tap the map to choose your area instead.", true);
+  }
+}
 
 // The "Use my location" button on the map.
 function useMyLocation() {
-  getMyLocation(function (found) {
-    if (found) { drawMap(); }
-    else { showMessage("Location is not available. Tap the map to choose your area instead.", true); }
-  });
+  getMyLocation(afterLocationForMap);
 }

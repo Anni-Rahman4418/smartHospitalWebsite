@@ -121,14 +121,6 @@ input, select, textarea, button {
   border-radius: 10px;
 }
 
-.demo-note {
-  margin: 0;
-  padding: 5px 4%;
-  font-size: 13px;
-  color: var(--grey-text);
-  background: var(--teal-light);
-}
-
 
 /* ----- Pages ----- */
 .page {
